@@ -49,6 +49,13 @@ describe("derivePublicState — the broadcast layer must leak NO secret (Invaria
   });
 });
 
+describe("derivePublicState — guard target", () => {
+  it("never exposes who the guard saved", () => {
+    const s = stateWith(SIX, "dawn", { lastNight: { round: 1, victimId: null, protectedId: "p5" } });
+    expect(derivePublicState(s).lastNight).toEqual({ round: 1, victimId: null });
+  });
+});
+
 describe("derivePlayerSecret — owner-only payloads", () => {
   it("a ghoul learns its mates (and only the mates)", () => {
     const secret = derivePlayerSecret(stateWith(SIX), "p1");

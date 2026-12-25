@@ -151,7 +151,7 @@ discussion: مؤقت نقاش — الكلام حقيقي وجهاً لوجه؛ 
 vote: كل حي يصوّت من جواله: لاعب أو "تخطّي". الأكثرية تطرد.
       تعادل → runoff: جولة إعادة بين المتعادلين فقط (مرة واحدة)؛
       تعادل ثانٍ أو فوز "تخطّي" = لا طرد
-execution: المطرود يُكشف دوره للجميع على الشاشة (لحظة الذروة — صوت + مهلة درامية)
+execution: الشاشة تعلن اسم المطرود فقط (صوت + مهلة درامية). دوره لا يُكشف حتى نهاية اللعبة
 win_check: الوحوش = 0 → فوز الديرة | الوحوش ≥ الأبرياء الأحياء → فوز الوحوش
            وإلا → night التالية
 ended: شاشة النتيجة: كل الأدوار تنكشف + سجل ليالي اللعبة
@@ -258,7 +258,7 @@ Anonymous/Email Auth + Realtime + Edge Functions/Deno), packages/game-core
 - Do NOT put roles/targets/seer-results in public_state, broadcasts,
   logs, or any client-readable view. Ever.
 - Do NOT let clients select game_sessions or votes directly.
-- Do NOT reveal a night victim's role at dawn (only at execution/ended).
+- Do NOT reveal any eliminated player's role (night victim or vote expulsion) before the game has ended.
 - Do NOT make day votes visible while voting is open.
 - Do NOT use client clocks; do NOT use localStorage except rejoin.
 

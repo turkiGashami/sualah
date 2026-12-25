@@ -36,7 +36,8 @@ Anonymous/Email Auth + Realtime + Edge Functions/Deno), packages/game-core
 - Do NOT put roles/targets/seer-results in public_state, broadcasts,
   logs, or any client-readable view. Ever.
 - Do NOT let clients select game_sessions or votes directly.
-- Do NOT reveal a night victim's role at dawn (only at execution/ended).
+- Do NOT reveal any eliminated player's role (night victim or vote expulsion)
+  before the game has ended.
 - Do NOT make day votes visible while voting is open.
 - Do NOT use client clocks; do NOT use localStorage except rejoin.
 

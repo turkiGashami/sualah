@@ -85,23 +85,6 @@ export default function TvPage({ params }: { params: { code: string } }) {
         ))}
       </div>
 
-      {isHost && !inLobby && (
-        <div className="absolute left-4 top-20 z-40 flex flex-col gap-2">
-          <button
-            onClick={() => setShowSettings(true)}
-            className="rounded-full border-2 border-ink bg-parch px-4 py-2 text-sm font-bold text-ink shadow-hardsm transition active:scale-95"
-          >
-            ⚙ الإعدادات
-          </button>
-          <button
-            onClick={() => room.sessionId && api.advance(room.sessionId, true)}
-            className="rounded-full border-2 border-ink bg-oxblood px-4 py-2 text-sm font-bold text-bone shadow-hardsm transition active:scale-95"
-          >
-            ⏭ تجاوز المرحلة
-          </button>
-        </div>
-      )}
-
       {showSettings && isHost && room.roomId && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/70 p-4" onClick={() => setShowSettings(false)}>
           <div className="my-8 w-full max-w-md rounded-lg border-2 border-ink bg-sand p-5 shadow-hard" onClick={(e) => e.stopPropagation()}>
@@ -120,6 +103,24 @@ export default function TvPage({ params }: { params: { code: string } }) {
       <div className="relative z-10 flex flex-1 flex-col">
         {inLobby ? <Lobby code={code} joinUrl={joinUrl} players={room.players.map((p) => p.nickname)} /> : <GameStage room={room} secondsLeft={secondsLeft} dark={dark} />}
       </div>
+
+      {/* In normal flow (not absolute) so the controls can never cover the timer or player names. */}
+      {isHost && !inLobby && (
+        <div className="relative z-40 flex shrink-0 justify-end gap-3 px-10 pb-4">
+          <button
+            onClick={() => setShowSettings(true)}
+            className="rounded-full border-2 border-ink bg-parch px-4 py-2 text-sm font-bold text-ink shadow-hardsm transition active:scale-95"
+          >
+            ⚙ الإعدادات
+          </button>
+          <button
+            onClick={() => room.sessionId && api.advance(room.sessionId, true)}
+            className="rounded-full border-2 border-ink bg-oxblood px-4 py-2 text-sm font-bold text-bone shadow-hardsm transition active:scale-95"
+          >
+            ⏭ تجاوز المرحلة
+          </button>
+        </div>
+      )}
 
       <SaduBand className="h-14 w-full shrink-0" />
     </main>
@@ -216,8 +217,7 @@ function PhaseCenter({ room, dark }: { room: ReturnType<typeof useRoomSession>; 
   if (phase === "vote" || phase === "runoff") return <Big art={<SaduDiamond className="h-16 w-16 text-oxblood" />} title={phase === "runoff" ? "إعادة التصويت" : "صوّتوا من جوالاتكم"} cls={base} />;
   if (phase === "execution") {
     const e = pub.lastVote?.eliminatedId;
-    const role = pub.players.find((p) => p.id === e)?.role as Role | undefined;
-    return e && role ? <Big art={<RoleMark role={role} className="h-28 w-28 text-bone" />} title={ui.expelled(room.nameOf(e), roleLabel[role])} cls="text-bone" /> : <Big title={ui.noExpel} cls="text-bone" />;
+    return e ? <Big art={<SaduDiamond className="h-20 w-20 text-bone" />} title={ui.expelled(room.nameOf(e))} sub={ui.expelledSecret} cls="text-bone" /> : <Big title={ui.noExpel} cls="text-bone" />;
   }
   if (phase === "ended") {
     const win = pub.winner;
