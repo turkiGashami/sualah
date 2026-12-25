@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reduce, onPhaseTimeout, isPhaseComplete, type GameAction } from "../module.js";
+import { derivePublicState, reduce, onPhaseTimeout, isPhaseComplete, type GameAction } from "../module.js";
 import type { SualahState } from "../types.js";
 import { SKIP } from "../types.js";
 import { byId, stateWith } from "./helpers.js";
@@ -20,7 +20,7 @@ const SIX = {
 } as const;
 
 describe("day vote — plurality (§7)", () => {
-  it("the plurality target is executed and their role revealed", () => {
+  it("the plurality target is expelled with their role still hidden", () => {
     let s = stateWith(SIX, "vote");
     s = apply(s, [
       { type: "cast_vote", playerId: "p2", target: "p1" },
@@ -34,7 +34,21 @@ describe("day vote — plurality (§7)", () => {
     expect(s.phase).toBe("execution");
     expect(s.lastVote?.eliminatedId).toBe("p1");
     expect(byId(s, "p1").alive).toBe(false);
-    expect(byId(s, "p1").roleRevealed).toBe(true); // executed → revealed
+    expect(byId(s, "p1").roleRevealed).toBe(false);
+    // No role reaches the broadcast — at the announcement or in the next night.
+    expect(derivePublicState(s).players.every((p) => p.role === undefined)).toBe(true);
+  });
+
+  it("expelling a villager is publicly indistinguishable from expelling a ghoul", () => {
+    // Same seat (p7), same ballots — only the hidden role differs.
+    const expel = (role: "villager" | "ghoul") => {
+      let s = stateWith({ ...SIX, p7: role, p8: "villager" }, "vote");
+      s = reduce(s, { type: "cast_vote", playerId: "p2", target: "p7" });
+      s = onPhaseTimeout(s);
+      expect(s.phase).toBe("execution");
+      return [derivePublicState(s), derivePublicState(onPhaseTimeout(s))];
+    };
+    expect(expel("villager")).toEqual(expel("ghoul"));
   });
 
   it("skip winning (or tying the lead) means no expulsion", () => {
