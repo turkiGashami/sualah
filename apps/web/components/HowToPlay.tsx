@@ -61,7 +61,7 @@ export function HowToPlay() {
                 <Step icon={<Crescent className="h-6 w-6 text-ink" />} t="الليل" d="الدِّيرة تنام. العفاريت تختار ضحيّة، المرّي يقتفي الأثر، العسّاس يحرس — كلٌّ من جواله سرّاً." />
                 <Step icon={<SunIcon className="h-6 w-6 text-clay" />} t="الفجر" d="تُعلَن ضحيّة الليلة (إن لم يحرسها العسّاس)." />
                 <Step icon={<TalkIcon className="h-6 w-6 text-ink" />} t="النقاش" d="تكلّموا وجهاً لوجه — مَن المشبوه؟" />
-                <Step icon={<VoteIcon className="h-6 w-6 text-ink" />} t="التصويت" d="صوّتوا لطرد واحد. المطرود يُكشف دوره للجميع." />
+                <Step icon={<VoteIcon className="h-6 w-6 text-ink" />} t="التصويت" d="صوّتوا لطرد واحد. دور المطرود يبقى سرّاً حتى نهاية اللعبة." />
               </Section>
 
               <Section title="الفوز">

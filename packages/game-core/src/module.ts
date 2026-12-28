@@ -384,7 +384,7 @@ function resolveDay(s: SualahState, isRunoff: boolean): SualahState {
     v.alive = false;
     v.eliminatedBy = "vote";
     v.eliminatedRound = s.round;
-    v.roleRevealed = true; // executed player's role IS revealed (§7)
+    v.roleRevealed = false; // expelled player's role stays hidden until game end
     s.lastVote = { round: s.round, phase: isRunoff ? "runoff" : "vote", eliminatedId, tied: [] };
     s.log.push({
       type: "elimination",
@@ -546,7 +546,8 @@ export function derivePublicState(state: SualahState): PublicState {
     round: state.round,
     phase: state.phase,
     players,
-    lastNight: state.lastNight,
+    // protectedId is the guard's night target — a secret; never project it.
+    lastNight: state.lastNight ? { round: state.lastNight.round, victimId: state.lastNight.victimId } : null,
     lastVote: state.lastVote ? { round: state.lastVote.round, eliminatedId: state.lastVote.eliminatedId } : null,
     runoffCandidates: state.phase === "runoff" ? state.runoffCandidates : null,
     winner: state.winner,

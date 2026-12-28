@@ -11,7 +11,7 @@ const ROWS: { key: keyof typeof DEFAULT_SETTINGS; label: string; opts: number[];
   { key: "discussionMs", label: "النقاش", opts: [120000, 180000, 300000], unit: "د" },
   { key: "voteMs", label: "التصويت", opts: [30000, 45000, 60000], unit: "ث" },
   { key: "runoffMs", label: "إعادة التصويت", opts: [15000, 20000, 30000], unit: "ث" },
-  { key: "executionMs", label: "كشف المطرود", opts: [5000, 7000, 10000], unit: "ث" },
+  { key: "executionMs", label: "إعلان الطرد", opts: [5000, 7000, 10000], unit: "ث" },
 ];
 
 export function TimerSettings({ roomId, initial }: { roomId: string; initial?: Partial<typeof DEFAULT_SETTINGS> }) {

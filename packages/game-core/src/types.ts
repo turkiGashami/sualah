@@ -71,8 +71,8 @@ export interface PlayerRuntime {
   eliminatedRound?: number;
   eliminatedBy?: EliminationCause;
   /**
-   * Whether this player's role has been publicly revealed. True only after a
-   * vote execution or at game end — NEVER at dawn for a night victim (§7).
+   * Whether this player's role has been publicly revealed. True only at
+   * game end — NEVER at dawn for a night victim nor after a vote expulsion.
    */
   roleRevealed: boolean;
 }
@@ -151,7 +151,7 @@ export interface PublicState {
   phase: Phase;
   players: PublicPlayer[];
   /** Dawn announcement: who died last night (role still hidden), or null. */
-  lastNight: { round: number; victimId: PlayerId | null; protectedId: PlayerId | null } | null;
+  lastNight: { round: number; victimId: PlayerId | null } | null;
   /** Last day-vote outcome (revealed AFTER the phase closes). */
   lastVote: { round: number; eliminatedId: PlayerId | null } | null;
   /** Tied candidates a runoff is restricted to (public, not a secret). */

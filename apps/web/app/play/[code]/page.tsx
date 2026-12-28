@@ -78,9 +78,11 @@ export default function PlayPage({ params }: { params: { code: string } }) {
     body = <VoteUI sessionId={room.sessionId!} pub={pub} self={playerId} room={room} onError={flash} />;
   } else if (phase === "execution") {
     const e = pub.lastVote?.eliminatedId;
-    const r = pub.players.find((p) => p.id === e)?.role as Role | undefined;
-    body = e && r ? (
-      <Screen art={<RoleMark role={r} className="h-20 w-20 text-oxblood" />} tone="oxblood">{ui.expelled(room.nameOf(e), roleLabel[r])}</Screen>
+    body = e ? (
+      <Screen art={<SaduDiamond className="h-14 w-14 text-oxblood" />} tone="oxblood">
+        {ui.expelled(room.nameOf(e))}
+        <span className="mt-3 block font-title text-lg text-ash">{ui.expelledSecret}</span>
+      </Screen>
     ) : (
       <Screen tone="olive">{ui.noExpel}</Screen>
     );
