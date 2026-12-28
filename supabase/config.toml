@@ -3,3 +3,13 @@ project_id = "sualah"
 [auth]
 # Players join as anonymous users (§2). Hosts use email/Google.
 enable_anonymous_sign_ins = true
+
+# Pinned so a deploy never changes it by accident (matches the live project).
+[functions.rooms]
+verify_jwt = true
+
+[functions.game-action]
+verify_jwt = true
+
+[functions.advance-phase]
+verify_jwt = true
