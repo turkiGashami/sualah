@@ -46,7 +46,7 @@ export function HowToPlay() {
             <SaduBand className="h-10 w-full" />
             <div className="space-y-5 p-6">
               <header className="text-center">
-                <h2 className="font-stage text-4xl text-ink">كيف تلعب سُعلاة؟</h2>
+                <h2 className="font-stage text-4xl text-ink">كيف تلعب سِعلاة؟</h2>
                 <p className="mt-2 text-ash">بين أهل الدِّيرة تتخفّى عفاريت… اكشفوهم قبل أن يفترسوكم جميعاً.</p>
               </header>
 

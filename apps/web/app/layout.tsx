@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/Analytics";
 
 export const metadata: Metadata = {
-  title: "سُعلاة",
+  title: "سِعلاة",
   description: "لعبة جلسات عربية بأدوار خفية بثيم أساطير الجزيرة",
 };
 

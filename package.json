@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@11.1.2",
-  "description": "سُعلاة — Arabic web party game: hidden-roles social deduction (Arabian folklore)",
+  "description": "سِعلاة — Arabic web party game: hidden-roles social deduction (Arabian folklore)",
   "scripts": {
     "dev": "pnpm --filter @sualah/web dev",
     "build": "pnpm --filter @sualah/web build && node scripts/prepare-standalone.mjs",
