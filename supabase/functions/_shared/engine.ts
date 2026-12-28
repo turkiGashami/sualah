@@ -45,7 +45,7 @@ export async function refreshSecrets(
 
 /**
  * Write the new state guarded by the revision it was derived from (bumping rev),
- * refresh secrets, end the room when finished, and broadcast the PUBLIC snapshot
+ * refresh secrets, stamp the room when finished, and broadcast the PUBLIC snapshot
  * + a contentless secret_changed. Returns false when the guard loses the race
  * (another caller already wrote) — the winner's own checks handle advancing.
  */
@@ -78,7 +78,9 @@ export async function persistAndBroadcast(
 
   await refreshSecrets(db, room.id, sessionId, state);
   if (ended) {
-    await db.from("rooms").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", room.id);
+    // The room stays readable ("active") so phones can reload the result screen
+    // and join a rematch; ended_at marks it as finished.
+    await db.from("rooms").update({ ended_at: new Date().toISOString() }).eq("id", room.id);
   }
   await broadcast(room.code, [
     { event: "state_update", payload: sualahModule.derivePublicState(state) },

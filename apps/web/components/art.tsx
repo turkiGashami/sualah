@@ -92,11 +92,34 @@ function VillagerMark({ className }: SvgProps) {
   );
 }
 
+// Slit eye with a crossed-out trail: the ghoul's eye, twisted.
+function SiluwaMark({ className }: SvgProps) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 58C6 30 14 8 32 6C50 8 58 30 52 58" />
+      <path d="M20 58c-3-10-3-18 0-26M44 58c3-10 3-18 0-26" />
+      <path d="M20 30c4-5 8-5 11 0-4 3-8 3-11 0ZM33 30c3-5 7-5 11 0-3 3-7 3-11 0Z" fill="currentColor" stroke="none" />
+      <path d="M26 44c4 3 8 3 12 0" />
+    </svg>
+  );
+}
+function PoetMark({ className }: SvgProps) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M54 6C34 8 20 22 16 44C36 42 50 28 54 6Z" />
+      <path d="M44 18L10 56" />
+      <path d="M24 57h30" />
+    </svg>
+  );
+}
+
 const MARKS: Record<Role, (p: SvgProps) => JSX.Element> = {
   ghoul: GhoulMark,
   seer: SeerMark,
   guard: GuardMark,
   villager: VillagerMark,
+  siluwa: SiluwaMark,
+  poet: PoetMark,
 };
 
 export function RoleMark({ role, className }: { role: Role; className?: string }) {

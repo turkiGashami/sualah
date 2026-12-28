@@ -66,6 +66,10 @@ Deno.serve(async (req) => {
         case "cast_vote":
           action = { type: body.type, playerId: me.id, target: body.target };
           break;
+        case "siluwa_jam":
+        case "poet_cancel":
+          action = { type: body.type, playerId: me.id };
+          break;
         case "set_connected":
           action = { type: "set_connected", playerId: me.id, connected: body.connected };
           break;
@@ -126,10 +130,14 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Owner-only secret feedback for the actor (e.g. the seer's instant result).
+    // Owner-only secret feedback for the actor. Persist it only when the action
+    // changed it: a late write here could otherwise clobber the seer's dawn
+    // result, refreshed meanwhile by whoever completed the night.
     let mySecret: unknown;
     if (me) {
       mySecret = sualahModule.derivePlayerSecret(newState, me.id);
+    }
+    if (me && (body.type === "siluwa_jam" || body.type === "poet_cancel")) {
       await db
         .from("player_secrets")
         .update({ secret: mySecret, updated_at: new Date().toISOString() })
@@ -141,7 +149,7 @@ Deno.serve(async (req) => {
 
     // host_remove may end the game immediately (§7).
     if (newState.phase === "ended") {
-      await db.from("rooms").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", room.data.id);
+      await db.from("rooms").update({ ended_at: new Date().toISOString() }).eq("id", room.data.id);
       await refreshSecrets(db, room.data.id, body.sessionId, newState);
       await broadcast(room.data.code, [
         { event: "state_update", payload: sualahModule.derivePublicState(newState) },

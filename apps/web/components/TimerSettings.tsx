@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { DEFAULT_SETTINGS } from "@sualah/game-core";
+import { DEFAULT_TIMERS, type Settings, type TimerSettings as Timers } from "@sualah/game-core";
 
 // Per-phase duration presets. Used in the lobby AND live mid-game (host only).
-const ROWS: { key: keyof typeof DEFAULT_SETTINGS; label: string; opts: number[]; unit: "ث" | "د" }[] = [
+const ROWS: { key: keyof Timers; label: string; opts: number[]; unit: "ث" | "د" }[] = [
   { key: "roleRevealMs", label: "كشف الدور", opts: [10000, 15000, 20000], unit: "ث" },
   { key: "nightMs", label: "الليل", opts: [45000, 60000, 90000], unit: "ث" },
   { key: "dawnMs", label: "الفجر", opts: [4000, 6000, 8000], unit: "ث" },
@@ -14,10 +14,10 @@ const ROWS: { key: keyof typeof DEFAULT_SETTINGS; label: string; opts: number[];
   { key: "executionMs", label: "إعلان الطرد", opts: [5000, 7000, 10000], unit: "ث" },
 ];
 
-export function TimerSettings({ roomId, initial }: { roomId: string; initial?: Partial<typeof DEFAULT_SETTINGS> }) {
-  const [vals, setVals] = useState<Record<string, number>>({ ...DEFAULT_SETTINGS, ...(initial ?? {}) });
+export function TimerSettings({ roomId, initial }: { roomId: string; initial?: Partial<Settings> }) {
+  const [vals, setVals] = useState<Timers>({ ...DEFAULT_TIMERS, ...(initial ?? {}) });
 
-  const pick = async (key: string, v: number) => {
+  const pick = async (key: keyof Timers, v: number) => {
     setVals((s) => ({ ...s, [key]: v }));
     try {
       await api.updateSettings(roomId, { [key]: v });

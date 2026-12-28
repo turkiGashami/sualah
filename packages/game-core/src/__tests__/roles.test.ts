@@ -3,7 +3,7 @@ import { ghoulCount, roleComposition, distributeRoles, rolePool } from "../roles
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from "../types.js";
 import { ids } from "./helpers.js";
 
-const EXPECTED: Record<number, { ghoul: number; seer: number; guard: number; villager: number }> = {
+const EXPECTED: Record<number, Partial<Record<Role, number>>> = {
   5: { ghoul: 1, seer: 1, guard: 0, villager: 3 },
   6: { ghoul: 1, seer: 1, guard: 1, villager: 3 },
   7: { ghoul: 2, seer: 1, guard: 1, villager: 3 },
@@ -33,7 +33,7 @@ describe("role composition (§7)", () => {
 
   it("matches the expected composition for every supported size", () => {
     for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
-      expect(roleComposition(n), `n=${n}`).toEqual(EXPECTED[n]);
+      expect(roleComposition(n), `n=${n}`).toEqual({ siluwa: 0, poet: 0, ...EXPECTED[n] });
     }
   });
 
@@ -50,9 +50,9 @@ describe("distributeRoles", () => {
       const players = ids(n);
       const { roles } = distributeRoles(players, { seed: `seed-${n}`, cursor: 0 });
       expect(Object.keys(roles).sort()).toEqual([...players].sort());
-      const counts: Record<Role, number> = { ghoul: 0, seer: 0, guard: 0, villager: 0 };
+      const counts: Record<Role, number> = { ghoul: 0, siluwa: 0, seer: 0, guard: 0, poet: 0, villager: 0 };
       for (const id of players) counts[roles[id]!]++;
-      expect(counts, `n=${n}`).toEqual(EXPECTED[n]);
+      expect(counts, `n=${n}`).toEqual({ siluwa: 0, poet: 0, ...EXPECTED[n] });
     }
   });
 

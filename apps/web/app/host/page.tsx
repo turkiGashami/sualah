@@ -9,6 +9,7 @@ import { SaduBand } from "@/components/art";
 import { ui } from "@/lib/strings";
 import { track } from "@/lib/analytics";
 import { TimerSettings } from "@/components/TimerSettings";
+import { RoleOptions } from "@/components/RoleOptions";
 
 export default function HostPage() {
   const [code, setCode] = useState<string | null>(null);
@@ -128,6 +129,11 @@ export default function HostPage() {
               ))}
             </ul>
           )}
+        </section>
+
+        <section className="card">
+          <h2 className="mb-3 font-title text-2xl text-ink">{ui.optionalRoles}</h2>
+          <RoleOptions roomId={roomId!} />
         </section>
 
         <section className="card">

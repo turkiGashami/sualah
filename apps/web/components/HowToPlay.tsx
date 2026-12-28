@@ -52,9 +52,11 @@ export function HowToPlay() {
 
               <Section title="الأدوار">
                 <RoleRow role="ghoul" name="العفريت (وحش)" desc="يعرف رفاقه، وكل ليلة يفترسون ضحيّة بصمت." danger />
-                <RoleRow role="seer" name="المرّي" desc="كل ليلة يقتفي أثر لاعب: من العفاريت أم بريء." />
+                <RoleRow role="seer" name="المرّي" desc="كل ليلة يقتفي أثر لاعب، ومع الفجر يعرف: من العفاريت أم بريء." />
                 <RoleRow role="guard" name="العسّاس" desc="كل ليلة يحرس لاعباً واحداً من الافتراس." />
                 <RoleRow role="villager" name="ابن الديرة" desc="لا قدرة — سلاحه الإقناع والفطنة." />
+                <RoleRow role="siluwa" name="السعلاة (اختياري)" desc="من العفاريت. مرة واحدة تشوّش الأثر فتنقلب نتيجة المرّي." danger />
+                <RoleRow role="poet" name="الشاعر (اختياري)" desc="من أهل الديرة. مرة واحدة يُسقط التصويت بقصيدة، سرّاً." />
               </Section>
 
               <Section title="مجرى الجولة">

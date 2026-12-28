@@ -4,7 +4,7 @@ import { ensureAnon } from "./auth";
 import { fetchRoomByCode, fetchSessionByRoom, fetchPlayers, type PlayerRow, type SessionPublicRow } from "./data";
 import { subscribeRoom } from "./realtime";
 import { api } from "./api";
-import type { PublicState } from "@sualah/game-core";
+import type { PublicState, Settings } from "@sualah/game-core";
 
 interface Options {
   advanceOnExpire?: boolean;
@@ -23,6 +23,7 @@ export interface RoomSession {
   deadlineAt: string | null;
   phase: string | null;
   status: string;
+  settings: Partial<Settings>;
   players: PlayerRow[];
   nameOf: (id: string | null | undefined) => string;
   refresh: () => void;
@@ -33,6 +34,7 @@ export function useRoomSession(code: string, opts: Options = {}): RoomSession {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [hostId, setHostId] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("lobby");
+  const [settings, setSettings] = useState<Partial<Settings>>({});
   const [notFound, setNotFound] = useState(false);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [session, setSession] = useState<SessionPublicRow | null>(null);
@@ -42,8 +44,14 @@ export function useRoomSession(code: string, opts: Options = {}): RoomSession {
   cbRef.current = opts;
   const lastPhase = useRef<string | null>(null);
 
+  // Refreshes overlap (bursts of broadcasts); only the newest answer counts.
+  const sessionReq = useRef(0);
+  const roomReq = useRef(0);
+
   const refreshSession = useCallback(async (rid: string) => {
+    const req = ++sessionReq.current;
     const s = await fetchSessionByRoom(rid);
+    if (req !== sessionReq.current) return;
     setSession(s);
     if (s && s.phase !== lastPhase.current) {
       lastPhase.current = s.phase;
@@ -51,6 +59,19 @@ export function useRoomSession(code: string, opts: Options = {}): RoomSession {
     }
   }, []);
   const refreshPlayers = useCallback(async (rid: string) => setPlayers(await fetchPlayers(rid)), []);
+
+  // Room status/settings + roster. Session first, so leaving the lobby never
+  // flashes the previous game's result.
+  const refreshAll = useCallback(
+    async (rid: string) => {
+      const req = ++roomReq.current;
+      const [room] = await Promise.all([fetchRoomByCode(code), refreshPlayers(rid), refreshSession(rid)]);
+      if (req !== roomReq.current || !room || room.id !== rid) return;
+      setStatus(room.status);
+      setSettings(room.settings);
+    },
+    [code, refreshPlayers, refreshSession],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -66,26 +87,33 @@ export function useRoomSession(code: string, opts: Options = {}): RoomSession {
       setRoomId(room.id);
       setHostId(room.host_id);
       setStatus(room.status);
-      await refreshPlayers(room.id);
-      await refreshSession(room.id);
+      setSettings(room.settings);
+      await refreshAll(room.id);
     })();
     return () => {
       cancelled = true;
     };
-  }, [code, refreshPlayers, refreshSession]);
+  }, [code, refreshAll]);
 
   useEffect(() => {
     if (!roomId) return;
     return subscribeRoom(code, {
       onState: () => void refreshSession(roomId),
-      onGameStarted: () => {
-        setStatus("active");
-        void refreshSession(roomId);
-      },
-      onLobby: () => void refreshPlayers(roomId),
+      onGameStarted: () => void refreshAll(roomId),
+      onLobby: () => void refreshAll(roomId),
       onReaction: (p) => cbRef.current.onReaction?.(p.emoji),
     });
-  }, [roomId, code, refreshSession, refreshPlayers]);
+  }, [roomId, code, refreshSession, refreshAll]);
+
+  // A locked phone misses broadcasts (a rematch, a new phase): catch up on wake.
+  useEffect(() => {
+    if (!roomId) return;
+    const onWake = () => {
+      if (document.visibilityState === "visible") void refreshAll(roomId);
+    };
+    document.addEventListener("visibilitychange", onWake);
+    return () => document.removeEventListener("visibilitychange", onWake);
+  }, [roomId, refreshAll]);
 
   // Backup timer: when the server deadline passes, nudge advance-phase. The
   // server's optimistic guard makes concurrent nudges (TV + phones) harmless.
@@ -123,10 +151,11 @@ export function useRoomSession(code: string, opts: Options = {}): RoomSession {
     deadlineAt: session?.phase_deadline_at ?? null,
     phase: session?.phase ?? null,
     status,
+    settings,
     players,
     nameOf,
     refresh: () => {
-      if (roomId) void refreshSession(roomId);
+      if (roomId) void refreshAll(roomId);
     },
   };
 }

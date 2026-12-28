@@ -1,4 +1,5 @@
-// rooms — room lifecycle & lobby: create / join / update_settings / kick / start.
+// rooms — room lifecycle & lobby: create / join / update_settings / kick / start
+// / rematch.
 // Sole writer of rooms, players, and the initial game_session + player_secrets.
 import { preflight, json, fail } from "../_shared/http.ts";
 import { admin, getUserId } from "../_shared/supabase.ts";
@@ -125,10 +126,11 @@ Deno.serve(async (req) => {
         // time, adjusts remaining); future phases use the new settings naturally.
         let deadline = live.phase_deadline_at;
         const k = PHASE_KEY[live.phase];
-        if (k && typeof body.settings[k] === "number" && live.phase_deadline_at) {
-          const oldDur = oldSettings[k] ?? (DEFAULT_SETTINGS as Record<string, number>)[k];
+        const newDur = k ? (body.settings as Record<string, unknown>)[k] : undefined;
+        if (typeof newDur === "number" && live.phase_deadline_at) {
+          const oldDur = oldSettings[k] ?? DEFAULT_SETTINGS[k as keyof typeof DEFAULT_SETTINGS];
           const phaseStart = Date.parse(live.phase_deadline_at) - oldDur;
-          deadline = new Date(phaseStart + body.settings[k]).toISOString();
+          deadline = new Date(phaseStart + newDur).toISOString();
         }
         const upd = await db
           .from("game_sessions")
@@ -151,6 +153,31 @@ Deno.serve(async (req) => {
       if (room.data.status !== "lobby") return fail("game_started", 409, "use host_remove during play");
       await db.from("players").delete().eq("id", body.playerId).eq("room_id", body.roomId);
       await broadcast(room.data.code, [{ event: "lobby_update", payload: { kicked: body.playerId } }]);
+      return json({ ok: true });
+    }
+
+    // Same room, same players, new deal: back to the lobby after a finished game.
+    if (body.action === "rematch") {
+      if (room.data.status === "lobby") return json({ ok: true }); // idempotent
+      const last = (
+        await db
+          .from("game_sessions")
+          .select("phase")
+          .eq("room_id", body.roomId)
+          .order("started_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      ).data;
+      if (last && last.phase !== "ended") return fail("game_in_progress", 409);
+      const upd = await db
+        .from("rooms")
+        .update({ status: "lobby", ended_at: null })
+        .eq("id", body.roomId)
+        .eq("status", room.data.status);
+      // 23505: an old "ended" room whose code now belongs to another live room.
+      if (upd.error) return fail(upd.error.code === "23505" ? "code_taken" : "rematch_failed", 409);
+      await broadcast(room.data.code, [{ event: "lobby_update", payload: { rematch: true } }]);
+      log({ fn: "rooms", action: "rematch", roomCode: room.data.code });
       return json({ ok: true });
     }
 

@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  OPTIONAL_ROLES,
   SKIP,
   TEAM_OF,
   type GameEvent,
@@ -51,13 +52,18 @@ export type GameAction =
   | { type: "monster_pick"; playerId: PlayerId; target: PlayerId | null }
   | { type: "seer_inspect"; playerId: PlayerId; target: PlayerId }
   | { type: "guard_protect"; playerId: PlayerId; target: PlayerId }
+  | { type: "siluwa_jam"; playerId: PlayerId }
+  | { type: "poet_cancel"; playerId: PlayerId }
   | { type: "cast_vote"; playerId: PlayerId; target: VoteTarget }
   | { type: "set_connected"; playerId: PlayerId; connected: boolean }
   | { type: "host_remove"; playerId: PlayerId };
 
 /** Secret view written to player_secrets.secret for a single player. */
 export type PlayerSecret =
-  | { role: "ghoul"; mates: PlayerId[] }
+  /** `siluwa`: which mate is the si'luwa, when one is in play. */
+  | { role: "ghoul"; mates: PlayerId[]; siluwa?: PlayerId }
+  | { role: "siluwa"; mates: PlayerId[]; jamUsed: boolean }
+  | { role: "poet"; poemUsed: boolean }
   | { role: "seer"; results: SeerResult[] }
   | { role: "guard" }
   | { role: "villager" };
@@ -113,7 +119,8 @@ export function init(input: InitInput): SualahState {
     throw new GameError("duplicate_players", "player ids must be unique");
   }
 
-  const { roles, rng } = distributeRoles(input.playerIds, { seed: input.seed, cursor: 0 });
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...input.settings };
+  const { roles, rng } = distributeRoles(input.playerIds, { seed: input.seed, cursor: 0 }, settings);
 
   const players: PlayerRuntime[] = input.playerIds.map((id) => ({
     id,
@@ -136,12 +143,14 @@ export function init(input: InitInput): SualahState {
     night: freshNight(),
     guardLastTarget: null,
     seerResults,
+    spent: {},
+    votePoem: false,
     votes: {},
     runoffCandidates: null,
     lastNight: null,
     lastVote: null,
     winner: null,
-    settings: { ...DEFAULT_SETTINGS, ...input.settings },
+    settings,
     log: [],
   };
 }
@@ -178,7 +187,7 @@ export function reduce(state: SualahState, action: GameAction): SualahState {
       requirePhase(s, "night");
       const p = getPlayer(s, action.playerId);
       if (!p.alive) throw new GameError("not_alive");
-      if (p.role !== "ghoul") throw new GameError("not_a_monster");
+      if (!isMonster(p.role)) throw new GameError("not_a_monster");
       if (action.target !== null && !isAlive(s, action.target)) {
         throw new GameError("bad_target", "target must be alive");
       }
@@ -192,20 +201,34 @@ export function reduce(state: SualahState, action: GameAction): SualahState {
       if (!p.alive) throw new GameError("not_alive");
       if (p.role !== "seer") throw new GameError("not_a_seer");
       if (!isAlive(s, action.target)) throw new GameError("bad_target", "target must be alive");
-      const target = getPlayer(s, action.target);
-      // Inspection always reveals the truth — protection guards against killing
-      // only, never against the seer (§7).
-      const result: SeerResult = {
-        round: s.round,
-        target: target.id,
-        isMonster: isMonster(target.role),
-      };
-      s.night.seer = { seerId: p.id, target: target.id };
-      const history = s.seerResults[p.id] ?? (s.seerResults[p.id] = []);
-      // Target is changeable until deadline: replace this round's tentative result.
-      const existing = history.findIndex((r) => r.round === s.round);
-      if (existing >= 0) history[existing] = result;
-      else history.push(result);
+      // The target may change until the deadline, so the answer is only computed
+      // at dawn: an instant answer would let the seer probe every player in one
+      // night, and would escape a jam played later the same night.
+      s.night.seer = { seerId: p.id, target: action.target };
+      return s;
+    }
+
+    case "siluwa_jam": {
+      requirePhase(s, "night");
+      const p = getPlayer(s, action.playerId);
+      if (!p.alive) throw new GameError("not_alive");
+      if (p.role !== "siluwa") throw new GameError("not_a_siluwa");
+      if (s.spent?.jam) throw new GameError("ability_used", "the jam works once per game");
+      s.night.jammed = true;
+      s.spent = { ...s.spent, jam: true };
+      return s;
+    }
+
+    case "poet_cancel": {
+      if (s.phase !== "vote" && s.phase !== "runoff") {
+        throw new GameError("wrong_phase", `cannot cancel a vote in phase ${s.phase}`);
+      }
+      const p = getPlayer(s, action.playerId);
+      if (!p.alive) throw new GameError("not_alive");
+      if (p.role !== "poet") throw new GameError("not_a_poet");
+      if (s.spent?.poem) throw new GameError("ability_used", "the poem works once per game");
+      s.votePoem = true; // stays secret until the vote closes
+      s.spent = { ...s.spent, poem: true };
       return s;
     }
 
@@ -321,6 +344,7 @@ function enterDiscussion(s: SualahState): SualahState {
 function enterVote(s: SualahState): SualahState {
   s.phase = "vote";
   s.votes = {};
+  s.votePoem = false;
   s.runoffCandidates = null;
   return s;
 }
@@ -369,6 +393,8 @@ function resolveNight(s: SualahState): SualahState {
   s.lastNight = { round: s.round, victimId: victim, protectedId };
   s.log.push({ type: "night_result", round: s.round, victimId: victim, protectedId });
 
+  resolveInspection(s);
+
   // Remember what the guard covered this night, to block a repeat next night.
   s.guardLastTarget = guard ? guard.target : null;
 
@@ -376,7 +402,36 @@ function resolveNight(s: SualahState): SualahState {
   return s;
 }
 
+/** Delivers the seer's answer at dawn, inverted if the si'luwa jammed tonight. */
+function resolveInspection(s: SualahState): void {
+  const jammed = s.night.jammed === true;
+  const seer = s.night.seer;
+  if (!seer) {
+    if (jammed) s.log.push({ type: "jam_wasted", round: s.round });
+    return;
+  }
+  // The truth ignores guard protection — that guards against killing only (§7).
+  const truth = isMonster(getPlayer(s, seer.target).role);
+  const result: SeerResult = { round: s.round, target: seer.target, isMonster: jammed ? !truth : truth };
+  const history = (s.seerResults[seer.seerId] ?? []).filter((r) => r.round !== s.round);
+  s.seerResults[seer.seerId] = [...history, result];
+  s.log.push({ type: "seer_result", round: s.round, targetId: seer.target, isMonster: result.isMonster, jammed });
+}
+
 function resolveDay(s: SualahState, isRunoff: boolean): SualahState {
+  if (s.votePoem) {
+    // The poet's poem voids the ballot: no expulsion and no runoff. The poet
+    // stays anonymous; the TV announces only that the vote was cancelled.
+    const phase = isRunoff ? "runoff" : "vote";
+    s.lastVote = { round: s.round, phase, eliminatedId: null, tied: [], cancelled: true };
+    s.log.push({ type: "elimination", round: s.round, phase, targetId: null, tied: [], cancelled: true });
+    s.phase = "execution";
+    s.votes = {};
+    s.votePoem = false;
+    s.runoffCandidates = null;
+    return s;
+  }
+
   const { eliminatedId, tied } = tallyDayVotes(s, isRunoff ? s.runoffCandidates : null);
 
   if (eliminatedId) {
@@ -486,7 +541,7 @@ export function isPhaseComplete(state: SualahState): boolean {
   const s = state;
   if (s.phase === "night") {
     const monstersReady = s.players
-      .filter((p) => p.alive && p.connected && p.role === "ghoul")
+      .filter((p) => p.alive && p.connected && isMonster(p.role))
       .every((p) => p.id in s.night.monsterPicks);
     const seer = singleAliveOfRole(s, "seer");
     const seerReady = !seer || !seer.connected || s.night.seer?.seerId === seer.id;
@@ -548,22 +603,40 @@ export function derivePublicState(state: SualahState): PublicState {
     players,
     // protectedId is the guard's night target — a secret; never project it.
     lastNight: state.lastNight ? { round: state.lastNight.round, victimId: state.lastNight.victimId } : null,
-    lastVote: state.lastVote ? { round: state.lastVote.round, eliminatedId: state.lastVote.eliminatedId } : null,
+    lastVote: state.lastVote
+      ? {
+          round: state.lastVote.round,
+          eliminatedId: state.lastVote.eliminatedId,
+          cancelled: state.lastVote.cancelled === true,
+        }
+      : null,
     runoffCandidates: state.phase === "runoff" ? state.runoffCandidates : null,
     winner: state.winner,
+    // Read off the deal, not settings: the host may flip a toggle mid-game, and
+    // small games skip these roles even when enabled.
+    optionalRoles: OPTIONAL_ROLES.filter((r) => state.players.some((p) => p.role === r)),
     ended: state.phase === "ended",
+    // The log holds every secret, so it leaves the server only at game end.
+    ...(state.phase === "ended" ? { recap: state.log } : {}),
   };
+}
+
+function matesOf(state: SualahState, id: PlayerId): PlayerId[] {
+  return state.players.filter((x) => isMonster(x.role) && x.id !== id).map((x) => x.id);
 }
 
 /** The private secret written to player_secrets for one player (owner-only). */
 export function derivePlayerSecret(state: SualahState, playerId: PlayerId): PlayerSecret {
   const p = getPlayer(state, playerId);
   switch (p.role) {
-    case "ghoul":
-      return {
-        role: "ghoul",
-        mates: state.players.filter((x) => x.role === "ghoul" && x.id !== p.id).map((x) => x.id),
-      };
+    case "ghoul": {
+      const siluwa = state.players.find((x) => x.role === "siluwa")?.id;
+      return { role: "ghoul", mates: matesOf(state, p.id), ...(siluwa ? { siluwa } : {}) };
+    }
+    case "siluwa":
+      return { role: "siluwa", mates: matesOf(state, p.id), jamUsed: state.spent?.jam === true };
+    case "poet":
+      return { role: "poet", poemUsed: state.spent?.poem === true };
     case "seer":
       return { role: "seer", results: state.seerResults[p.id] ?? [] };
     case "guard":
