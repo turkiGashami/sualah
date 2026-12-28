@@ -41,7 +41,7 @@ export const phaseLabel: Record<Phase, string> = {
 };
 
 export const ui = {
-  appName: "سُعلاة",
+  appName: "سِعلاة",
   tagline: "وحوشٌ متخفّون بين أهل الديرة",
   hostCta: "ابدأ غرفة على الشاشة",
   joinCta: "انضم بالكود",

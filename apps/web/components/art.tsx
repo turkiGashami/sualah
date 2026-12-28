@@ -201,7 +201,7 @@ export function Stars({ className }: SvgProps) {
 export function Brand({ className }: { className?: string }) {
   return (
     <div className={`flex flex-col items-center ${className ?? ""}`}>
-      <h1 className="font-title text-7xl font-bold leading-none text-ink">سُعلاة</h1>
+      <h1 className="font-title text-7xl font-bold leading-none text-ink">سِعلاة</h1>
       <div className="mt-3 flex items-center gap-2">
         <span className="h-1 w-12 bg-oxblood" />
         <SaduDiamond className="h-4 w-4 text-oxblood" />

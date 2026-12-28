@@ -1,4 +1,4 @@
-# نشر سُعلاة على CranL (Application from Git)
+# نشر سِعلاة على CranL (Application from Git)
 
 المستودع: **https://github.com/turkiGashami/sualah** (خاص)
 الواجهة: Next.js 14 (pnpm monorepo، التطبيق في `apps/web`). الـ backend كامل على Supabase
