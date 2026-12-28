@@ -134,12 +134,13 @@ describe("night — guard (§7)", () => {
 });
 
 describe("night — seer (§7)", () => {
-  it("reveals the truth immediately, stored in the seer's results", () => {
+  it("answers only at dawn, and only for the final target", () => {
     let s = stateWith(SIX);
     s = reduce(s, { type: "seer_inspect", playerId: "p3", target: "p1" });
-    expect(s.seerResults["p3"]).toEqual([{ round: 1, target: "p1", isMonster: true }]);
+    expect(s.seerResults["p3"]).toEqual([]); // no probing several players a night
     s = reduce(s, { type: "seer_inspect", playerId: "p3", target: "p5" });
-    // changing the target this round replaces the tentative result
+    expect(s.seerResults["p3"]).toEqual([]);
+    s = onPhaseTimeout(s);
     expect(s.seerResults["p3"]).toEqual([{ round: 1, target: "p5", isMonster: false }]);
   });
 
@@ -149,6 +150,7 @@ describe("night — seer (§7)", () => {
       { type: "guard_protect", playerId: "p4", target: "p1" },
       { type: "seer_inspect", playerId: "p3", target: "p1" },
     ]);
+    s = onPhaseTimeout(s);
     expect(s.seerResults["p3"]?.[0]?.isMonster).toBe(true);
   });
 });

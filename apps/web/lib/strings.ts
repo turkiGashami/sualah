@@ -6,6 +6,8 @@ export const roleLabel: Record<Role, string> = {
   seer: "المرّي",
   guard: "العسّاس",
   ghoul: "العفريت",
+  siluwa: "السعلاة",
+  poet: "الشاعر",
 };
 
 export const roleEmoji: Record<Role, string> = {
@@ -13,13 +15,17 @@ export const roleEmoji: Record<Role, string> = {
   seer: "🔮",
   guard: "🛡️",
   ghoul: "👹",
+  siluwa: "🧿",
+  poet: "📜",
 };
 
 export const roleTagline: Record<Role, string> = {
   villager: "لا قدرة لك — الإقناع سلاحك. اكشف العفاريت بالنقاش والتصويت.",
-  seer: "كل ليلة اقتفِ أثر لاعب لتعرف: من العفاريت أم بريء.",
+  seer: "كل ليلة اقتفِ أثر لاعب، ومع الفجر تعرف: من العفاريت أم بريء.",
   guard: "كل ليلة احرس لاعباً من الافتراس (يجوز نفسك)، ولا تكرّر الهدف ليلتين متتاليتين.",
   ghoul: "أنت من العفاريت. اتفقوا في الليل على ضحية، وتخفّوا في النهار.",
+  siluwa: "أنتِ من العفاريت، ولكِ حيلة مرة واحدة: شوّشي الأثر ليلاً فتنقلب نتيجة المرّي.",
+  poet: "أنت من أهل الديرة. مرة واحدة في اللعبة تلقي قصيدة تُسقط التصويت، ولا أحد يعرف أنك أنت.",
 };
 
 export const phaseLabel: Record<Phase, string> = {
@@ -65,9 +71,32 @@ export const ui = {
   safeDawn: "نجت الديرة الليلة — لا ضحية",
   expelled: (name: string) => `طُرد ${name} من الديرة`,
   expelledSecret: "دوره يبقى سرّاً حتى نهاية اللعبة",
+  voteCancelled: "ألقى الشاعر قصيدته… وسقط التصويت",
+  voteCancelledSub: "لا طرد اليوم",
   noExpel: "لم تُجمِع الديرة على أحد — لا طرد اليوم",
   villageWin: "فازت الديرة! نُقّيت الأرض من العفاريت",
   monstersWin: "فازت العفاريت! ابتُلعت الديرة",
+  rematch: "جولة ثانية بنفس الشلّة",
+  rematchWait: "خلّك على الصفحة — المنظّم يقدر يبدأ جولة ثانية",
+  newRound: "جولة جديدة",
+  optionalRoles: "أدوار إضافية",
+  optionalRolesHint: (min: number) => `تدخل من ${min} لاعبين وفوق، وتُطبَّق من الجولة القادمة.`,
+  siluwaOption: "تقلب نتيجة المرّي مرة واحدة",
+  poetOption: "يُسقط تصويت نهار مرة واحدة",
+  inThisGame: (roles: string) => `في هذه الجولة: ${roles}`,
+  jam: "شوّشي الأثر الليلة",
+  jamHint: "مرة واحدة في اللعبة. اضغطيها قبل اختيار الضحية.",
+  jamOn: "شوّشتِ الأثر الليلة",
+  jamSpent: "استخدمتِ حيلتك",
+  poem: "ألقِ القصيدة وأسقط التصويت",
+  poemHint: "مرة واحدة في اللعبة. لن يعرف أحد أنك الشاعر.",
+  poemOn: "ستسقط نتيجة هذا التصويت",
+  confirmAgain: "اضغط مرة ثانية للتأكيد",
+  seerWait: "النتيجة تظهر لك مع الفجر",
+  peek: "اضغط مطوّلاً لترى سرّك",
+  seerMonster: "من العفاريت",
+  seerInnocent: "بريء",
+  recapTitle: "حكاية الليالي",
   alive: "حيّ",
   dead: "خارج",
   round: (n: number) => `الليلة ${n}`,

@@ -1,3 +1,4 @@
+import type { PlayerSecret, Settings } from "@sualah/game-core";
 import { supabase } from "./supabase";
 
 export class ApiError extends Error {
@@ -36,17 +37,22 @@ export const api = {
       code,
       nickname,
     }),
-  updateSettings: (roomId: string, settings: Record<string, number>) =>
-    invoke<{ ok: true; settings: Record<string, number> }>("rooms", { action: "update_settings", roomId, settings }),
+  updateSettings: (roomId: string, settings: Partial<Settings>) =>
+    invoke<{ ok: true; settings: Partial<Settings> }>("rooms", { action: "update_settings", roomId, settings }),
   kick: (roomId: string, playerId: string) => invoke("rooms", { action: "kick", roomId, playerId }),
   start: (roomId: string) => invoke<{ sessionId: string }>("rooms", { action: "start", roomId }),
+  rematch: (roomId: string) => invoke("rooms", { action: "rematch", roomId }),
 
   monsterPick: (sessionId: string, target: string | null) =>
     invoke("game-action", { type: "monster_pick", sessionId, target }),
   seerInspect: (sessionId: string, target: string) =>
-    invoke<{ secret: unknown }>("game-action", { type: "seer_inspect", sessionId, target }),
+    invoke("game-action", { type: "seer_inspect", sessionId, target }),
   guardProtect: (sessionId: string, target: string) =>
     invoke("game-action", { type: "guard_protect", sessionId, target }),
+  siluwaJam: (sessionId: string) =>
+    invoke<{ secret: PlayerSecret }>("game-action", { type: "siluwa_jam", sessionId }),
+  poetCancel: (sessionId: string) =>
+    invoke<{ secret: PlayerSecret }>("game-action", { type: "poet_cancel", sessionId }),
   castVote: (sessionId: string, target: string) => invoke("game-action", { type: "cast_vote", sessionId, target }),
   setConnected: (sessionId: string, connected: boolean) =>
     invoke("game-action", { type: "set_connected", sessionId, connected }),

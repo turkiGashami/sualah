@@ -1,10 +1,22 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import type { Role } from "@sualah/game-core";
+
+const ROLE_BY_LABEL: Record<string, Role> = {
+  العفريت: "ghoul",
+  السعلاة: "siluwa",
+  "المرّي": "seer",
+  "العسّاس": "guard",
+  الشاعر: "poet",
+  "ابن الديرة": "villager",
+};
+const isMonster = (p: { role?: Role }) => p.role === "ghoul" || p.role === "siluwa";
 
 // A full 7-player session (2 ghouls) driven to a team win (§13.6). Each player
 // gets an isolated browser context → its own anonymous identity. The driver is
 // REACTIVE: every tick it reads each phone's actual screen and acts on what's
 // really there (no assumed model that could drift). Village always lynches a
-// living ghoul, so the village wins. Requires a live Supabase (functions
+// living monster, so the village wins. Both optional roles are on, and the same
+// room then plays a rematch. Requires a live Supabase (functions
 // deployed, anon sign-ins on, anon rate limit raised for repeated runs).
 
 const N = 7;
@@ -15,7 +27,7 @@ interface P {
   page: Page;
   name: string;
   alive: boolean;
-  role?: "ghoul" | "seer" | "guard" | "villager";
+  role?: Role;
 }
 
 async function newPlayer(browser: Browser, code: string, name: string): Promise<P> {
@@ -46,12 +58,11 @@ async function clickSkip(page: Page): Promise<void> {
 // Read roles from the role-reveal cards (unambiguous labels).
 async function detectAllRoles(players: P[]): Promise<void> {
   for (const p of players) {
-    await p.page.waitForFunction(
-      () => /العفريت|المرّي|العسّاس|ابن الديرة/.test(document.body.innerText),
-      { timeout: 25_000 },
-    );
-    const t = await bodyText(p.page);
-    p.role = /العفريت/.test(t) ? "ghoul" : /المرّي/.test(t) ? "seer" : /العسّاس/.test(t) ? "guard" : "villager";
+    // The card's heading, not the body: taglines mention other roles.
+    const heading = p.page.getByRole("heading", { level: 2, name: new RegExp(Object.keys(ROLE_BY_LABEL).join("|")) });
+    await expect(heading).toBeVisible({ timeout: 25_000 });
+    p.role = ROLE_BY_LABEL[(await heading.innerText()).trim()];
+    p.alive = true;
   }
   // eslint-disable-next-line no-console
   console.log("roles:", players.map((p) => `${p.name}=${p.role}`).join(", "));
@@ -72,10 +83,10 @@ async function driveOnce(players: P[]): Promise<void> {
       const btn = p.page.locator(".grid button").first();
       if (await btn.count()) await btn.click().catch(() => {});
     } else if (/صوّت لطرد|إعادة التصويت/.test(t)) {
-      if (p.role === "ghoul") {
+      if (isMonster(p)) {
         await clickSkip(p.page).catch(() => {});
       } else {
-        const target = players.find((x) => x.alive && x.role === "ghoul");
+        const target = players.find((x) => x.alive && isMonster(x));
         if (target) await clickName(p.page, target.name).catch(() => clickSkip(p.page).catch(() => {}));
         else await clickSkip(p.page).catch(() => {});
       }
@@ -85,7 +96,7 @@ async function driveOnce(players: P[]): Promise<void> {
 }
 
 test("a 7-player session plays to a team win", async ({ browser }) => {
-  test.setTimeout(220_000);
+  test.setTimeout(260_000);
 
   const hostCtx = await browser.newContext();
   const host = await hostCtx.newPage();
@@ -98,6 +109,11 @@ test("a 7-player session plays to a team win", async ({ browser }) => {
   const players: P[] = [];
   for (const name of NAMES) players.push(await newPlayer(browser, code, name));
 
+  for (const role of ["السعلاة", "الشاعر"]) {
+    await host.getByRole("switch", { name: role }).click();
+    await expect(host.getByRole("switch", { name: role })).toHaveAttribute("aria-checked", "true");
+  }
+
   await expect(host.getByRole("button", { name: "ابدأ اللعبة" })).toBeEnabled({ timeout: 25_000 });
   await host.getByRole("button", { name: "ابدأ اللعبة" }).click();
 
@@ -105,12 +121,15 @@ test("a 7-player session plays to a team win", async ({ browser }) => {
   await tv.goto(`/tv/${code}`);
 
   await detectAllRoles(players);
+  const dealt = players.map((p) => p.role).sort();
+  expect(dealt).toEqual(["ghoul", "guard", "poet", "seer", "siluwa", "villager", "villager"]);
+  await tv.getByText("اضغط لتسمع").click();
 
   for (let tick = 0; tick < 90 && !(await isEnded(tv)); tick++) {
     await driveOnce(players);
     if (tick % 5 === 0) {
       // eslint-disable-next-line no-console
-      console.log(`tick ${tick} | tv: ${await snap(tv)} | aliveGhouls=${players.filter((p) => p.alive && p.role === "ghoul").length}`);
+      console.log(`tick ${tick} | tv: ${await snap(tv)} | aliveGhouls=${players.filter((p) => p.alive && isMonster(p)).length}`);
     }
     await tv.waitForTimeout(1500);
   }
@@ -118,6 +137,19 @@ test("a 7-player session plays to a team win", async ({ browser }) => {
   await expect(tv.getByText(/فازت/)).toBeVisible({ timeout: 30_000 });
   // eslint-disable-next-line no-console
   console.log("final:", await snap(tv));
+
+  // The story of the game shows on the TV and every phone, dead or alive.
+  await expect(tv.getByTestId("recap")).toContainText("المرّي");
+  for (const p of players) await expect(p.page.getByTestId("recap")).toBeVisible();
+
+  // ── Rematch: same room, nobody re-joins ────────────────────────────────────
+  await tv.getByRole("button", { name: "جولة ثانية" }).click();
+  for (const p of players) await expect(p.page.getByText("بانتظار اللاعبين")).toBeVisible();
+  await tv.getByRole("button", { name: "ابدأ اللعبة" }).click();
+  await detectAllRoles(players);
+  expect(players.map((p) => p.role).sort()).toEqual(dealt);
+  await expect(tv.getByText("السعلاة والشاعر")).toBeVisible();
+  await expect(tv.getByTestId("recap")).toHaveCount(0);
 
   for (const p of players) await p.ctx.close();
   await hostCtx.close();

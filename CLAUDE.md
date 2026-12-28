@@ -38,7 +38,9 @@ Anonymous/Email Auth + Realtime + Edge Functions/Deno), packages/game-core
 - Do NOT let clients select game_sessions or votes directly.
 - Do NOT reveal any eliminated player's role (night victim or vote expulsion)
   before the game has ended.
-- Do NOT make day votes visible while voting is open.
+- Do NOT make day votes (or a poet's cancellation) visible while voting is open.
+- Do NOT tell the seer a result before dawn, or that a si'luwa jammed it.
+- `public_state.recap` is the full secret log: only when phase is `ended`.
 - Do NOT use client clocks; do NOT use localStorage except rejoin.
 
 ## How to Run

@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { PublicState, PlayerSecret } from "@sualah/game-core";
+import type { PublicState, PlayerSecret, Settings } from "@sualah/game-core";
 
 export interface SessionPublicRow {
   id: string;
@@ -8,7 +8,7 @@ export interface SessionPublicRow {
   phase_deadline_at: string | null;
   round: number;
   public_state: PublicState;
-  settings: Record<string, number>;
+  settings: Partial<Settings>;
 }
 
 export interface PlayerRow {
@@ -20,14 +20,22 @@ export interface PlayerRow {
   connected: boolean;
 }
 
-export async function fetchRoomByCode(code: string) {
+export interface RoomRow {
+  id: string;
+  code: string;
+  status: string;
+  host_id: string;
+  settings: Partial<Settings>;
+}
+
+export async function fetchRoomByCode(code: string): Promise<RoomRow | null> {
   const { data } = await supabase
     .from("rooms")
     .select("id, code, status, host_id, settings")
     .eq("code", code)
     .neq("status", "ended")
     .maybeSingle();
-  return data;
+  return data as RoomRow | null;
 }
 
 export async function fetchSessionByRoom(roomId: string): Promise<SessionPublicRow | null> {
